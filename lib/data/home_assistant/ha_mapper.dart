@@ -171,6 +171,13 @@ HomeState mapHomeAssistant({
 
   final ids = states.keys.toList()..sort();
 
+  // Appareils déjà présentés comme thermostats : leur interrupteur marche / arrêt (ex.
+  // « Interrupteur de l'appareil » d'un radiateur Voltalis) ferait double emploi.
+  final climateDevices = {
+    for (final id in ids)
+      if (haDomain(id) == 'climate' && registry.entityDevice[id] != null) registry.entityDevice[id]!,
+  };
+
   // Charge de batterie connue pour chaque appareil (capteurs « battery »).
   final deviceBattery = <String, int>{};
   for (final id in ids) {
@@ -266,6 +273,7 @@ HomeState mapHomeAssistant({
           ),
         );
       case 'switch':
+        if (climateDevices.contains(registry.entityDevice[id])) continue;
         switches.add(
           SwitchDevice(
             id: id,

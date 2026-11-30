@@ -112,6 +112,20 @@ void main() {
     );
   });
 
+  test('erreurs réseau : un message qui dit quoi vérifier', () {
+    expect(
+      HomeController.describeError(
+        Exception('SocketException: Connection refused (OS Error: Connection refused, errno = 111)'),
+      ),
+      contains('refusé'),
+    );
+    expect(HomeController.describeError(Exception('SocketException: Connection timed out')), contains('ne répond pas'));
+    expect(
+      HomeController.describeError(Exception('SocketException: Network is unreachable (errno = 101)')),
+      contains('Wi-Fi'),
+    );
+  });
+
   group('contrôleur', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 

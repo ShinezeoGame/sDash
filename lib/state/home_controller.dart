@@ -220,9 +220,20 @@ class HomeController extends ChangeNotifier {
     if (e is FormatException) return e.message;
     if (e is TimeoutException) return 'Délai dépassé, l’appareil ne répond pas';
     final text = e.toString();
-    if (text.contains('SocketException') || text.contains('Network is unreachable')) {
-      return 'Réseau injoignable';
+    // Erreurs réseau : la cause précise aide à savoir quoi vérifier.
+    if (text.contains('Connection refused')) {
+      return 'L’appareil a refusé la connexion : le service attendu n’y tourne pas';
     }
+    if (text.contains('timed out') || text.contains('Connection timed out')) {
+      return 'L’appareil ne répond pas (éteint, ou bloqué par son pare-feu)';
+    }
+    if (text.contains('No route to host') || text.contains('Host is unreachable')) {
+      return 'Appareil introuvable sur le réseau';
+    }
+    if (text.contains('Network is unreachable')) {
+      return 'Réseau injoignable : la tablette est-elle sur le Wi-Fi de la maison ?';
+    }
+    if (text.contains('SocketException')) return 'Réseau injoignable';
     return 'Commande impossible : $text';
   }
 
@@ -327,7 +338,7 @@ class HomeController extends ChangeNotifier {
         await direct.setPower(id, on);
         post(success);
       } catch (e) {
-        post(describeError(e), isError: true);
+        post('« $name » : ${describeError(e)}', isError: true);
       }
       return;
     }

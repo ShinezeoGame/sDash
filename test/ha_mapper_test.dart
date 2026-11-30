@@ -149,6 +149,25 @@ void main() {
         ],
       ),
     );
+    // L'interrupteur de l'appareil d'un radiateur double le thermostat : il n'est pas affiché.
+    final withSwitch = mapHomeAssistant(
+      states: {
+        'climate.radiateur_bureau_climate': voltalis('climate.radiateur_bureau_climate', 'Bureau', 'heat', 'eco'),
+        'switch.radiateur_bureau_switch': entity('switch.radiateur_bureau_switch', 'on', {
+          'friendly_name': 'Interrupteur de l’appareil',
+        }),
+        'switch.prise_tv': entity('switch.prise_tv', 'on', {'friendly_name': 'Prise télé'}),
+      },
+      registry: HaRegistry.fromLists(
+        entities: [
+          {'entity_id': 'climate.radiateur_bureau_climate', 'device_id': 'rad'},
+          {'entity_id': 'switch.radiateur_bureau_switch', 'device_id': 'rad'},
+          {'entity_id': 'switch.prise_tv', 'device_id': 'prise'},
+        ],
+      ),
+    );
+    expect(withSwitch.switches.map((s) => s.id), ['switch.prise_tv']);
+
     final window = home.climates.firstWhere((c) => c.id == 'climate.radiateur_fenetre_climate');
     final door = home.climates.firstWhere((c) => c.id == 'climate.radiateur_porte_climate');
     expect(window.mode, ClimateMode.auto, reason: 'le programme Voltalis décide');
