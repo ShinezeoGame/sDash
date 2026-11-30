@@ -4,9 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../data/home_backend.dart';
+import '../../state/home_controller.dart';
 import '../../state/home_scope.dart';
 import '../format.dart';
 import '../icons.dart';
+import '../navigation.dart';
 import '../theme.dart';
 import '../widgets/tiles.dart';
 
@@ -52,9 +54,15 @@ class StatusCluster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final home = HomeScope.of(context);
+    return ListenableBuilder(listenable: home.updates, builder: (context, _) => _build(context, home));
+  }
+
+  Widget _build(BuildContext context, HomeController home) {
     final state = home.state;
     final c = context.colors;
-    final showTemps = width >= 860;
+    final hasUpdate = home.updates.hasUpdate;
+    // La pastille de mise à jour prend la place des températures quand l'en-tête est étroit.
+    final showTemps = width >= (hasUpdate ? 1040 : 860);
 
     // La liaison n'est signalée que si elle mérite l'attention : démo, connexion en cours, panne.
     Widget? linkChip;
@@ -77,6 +85,13 @@ class StatusCluster extends StatelessWidget {
     if (linkChip != null && message != null) linkChip = Tooltip(message: message, child: linkChip);
 
     final items = <Widget>[
+      // Une nouvelle version attend : un appui mène aux Réglages, où elle s'installe.
+      if (hasUpdate)
+        InfoChip(
+          icon: Icons.system_update_rounded,
+          label: 'Mise à jour',
+          onTap: () => ShellNav.go(context, AppSection.settings),
+        ),
       if (showTemps && state.outdoorTemp != null)
         InfoChip(icon: weatherIcon(state.weather), label: 'Extérieur', value: formatTemp(state.outdoorTemp)),
       if (showTemps && state.indoorTemp != null)

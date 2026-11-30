@@ -13,6 +13,18 @@ Une nouvelle version est publiée à chaque mise à jour de la branche principal
 compilations des autres branches sont disponibles en artefact **sdash-apk** dans l'onglet
 **Actions** (connexion à GitHub requise).
 
+### Mettre à jour
+
+sDash recherche les nouvelles versions au démarrage puis toutes les six heures. Quand l'une
+est disponible, une pastille **Mise à jour** s'affiche en haut de l'écran :
+
+1. Touchez-la (ou **Réglages → Mises à jour**), puis **Installer**.
+2. La première fois seulement, Android ouvre la page **Installer des applis inconnues** :
+   activez **Autoriser cette source** pour sDash, revenez et touchez à nouveau **Installer**.
+3. Une fois le téléchargement terminé, confirmez **Mettre à jour** dans la fenêtre d'Android.
+
+Vos réglages sont conservés.
+
 ## Connecter Home Assistant
 
 1. Dans Home Assistant : **Profil → Sécurité → Jetons d'accès longue durée** → créez un jeton.

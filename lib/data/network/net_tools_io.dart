@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'wake_on_lan.dart';
@@ -60,5 +61,58 @@ Future<void> sendHttpCommand(String url, {String method = 'POST'}) async {
     }
   } finally {
     client.close(force: true);
+  }
+}
+
+/// Lit une ressource HTTP(S) en texte (ex. dernière version publiée sur GitHub).
+Future<String> httpGetText(String url, {Map<String, String> headers = const {}}) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final request = await client.getUrl(Uri.parse(url));
+    headers.forEach(request.headers.set);
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final body = await response.transform(utf8.decoder).join();
+    if (response.statusCode >= 400) throw HttpException('Réponse ${response.statusCode}', uri: Uri.parse(url));
+    return body;
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// Télécharge un fichier (redirections suivies), en signalant la progression.
+/// Le fichier n'apparaît à [path] qu'une fois complet.
+Future<void> downloadFile(String url, String path, {void Function(int received, int? total)? onProgress}) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  final partial = File('$path.part');
+  try {
+    final request = await client.getUrl(Uri.parse(url));
+    request.headers.set('User-Agent', 'sDash');
+    final response = await request.close();
+    if (response.statusCode >= 400) throw HttpException('Réponse ${response.statusCode}', uri: Uri.parse(url));
+    final total = response.contentLength > 0 ? response.contentLength : null;
+    final sink = partial.openWrite();
+    var received = 0;
+    try {
+      await for (final chunk in response) {
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(received, total);
+      }
+    } finally {
+      await sink.close();
+    }
+    if (total != null && received != total) throw const HttpException('Téléchargement incomplet');
+    await partial.rename(path);
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// Supprime les fichiers d'un dossier (anciens APK de mise à jour).
+Future<void> clearDirectory(String path) async {
+  final dir = Directory(path);
+  if (!await dir.exists()) return;
+  await for (final entry in dir.list()) {
+    if (entry is File) await entry.delete();
   }
 }

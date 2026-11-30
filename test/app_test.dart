@@ -1,8 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sdash/app.dart';
@@ -16,15 +13,7 @@ import 'package:sdash/ui/shell.dart';
 import 'package:sdash/ui/widgets/controls.dart';
 import 'package:sdash/ui/widgets/tiles.dart';
 
-/// Charge la vraie police pour que les mesures de texte correspondent à l'appareil.
-Future<void> loadOutfit() async {
-  final loader = FontLoader('Outfit');
-  for (final weight in ['300Light', '400Regular', '500Medium', '600SemiBold']) {
-    final bytes = File('assets/fonts/Outfit_$weight.ttf').readAsBytesSync();
-    loader.addFont(Future.value(ByteData.view(bytes.buffer)));
-  }
-  await loader.load();
-}
+import 'test_helpers.dart';
 
 Future<HomeController> pumpApp(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;

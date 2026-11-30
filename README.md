@@ -91,7 +91,12 @@ pris en charge et l'allumage des ordinateurs.
 Home Assistant, sur votre réseau, sans passer par un service en ligne.
 
 **Sur quels appareils ?** Toute tablette ou tout téléphone Android. L'interface se réorganise
-selon la taille de l'écran, en paysage comme en portrait.
+selon la taille de l'écran, en paysage comme en portrait, et se fait plus compacte sur
+téléphone (taille réglable dans **Réglages → Affichage**).
+
+**Comment se mettre à jour ?** sDash vérifie lui-même s'il existe une nouvelle version. Une
+pastille « Mise à jour » apparaît alors en haut de l'écran ; un appui sur **Installer**
+la télécharge, et Android demande simplement de confirmer.
 
 **Et si j'utilise une autre domotique ?** sDash est prévu pour accueillir d'autres systèmes ;
 Home Assistant est le premier pris en charge.

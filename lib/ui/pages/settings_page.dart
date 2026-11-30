@@ -4,6 +4,7 @@ import '../../data/home_backend.dart';
 import '../../data/network/wake_on_lan.dart';
 import '../../data/settings.dart';
 import '../../state/home_scope.dart';
+import '../../state/update_controller.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/tiles.dart';
@@ -383,6 +384,11 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+        _Panel(
+          title: 'Mises à jour',
+          icon: Icons.system_update_rounded,
+          child: _UpdatePanel(updates: home.updates),
+        ),
       ],
     );
   }
@@ -634,6 +640,70 @@ class _ComputerDialogState extends State<_ComputerDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         TextButton(onPressed: _submit, child: const Text('Enregistrer')),
       ],
+    );
+  }
+}
+
+/// Version installée, recherche et installation d'une nouvelle version.
+class _UpdatePanel extends StatelessWidget {
+  const _UpdatePanel({required this.updates});
+
+  final UpdateController updates;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.text;
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        final u = updates;
+        final latest = u.latest?.name;
+        final installed = u.currentName == null ? '' : 'Version installée : ${u.currentName}. ';
+        final (String text, Widget? action) = switch (u.status) {
+          UpdateStatus.unsupported => ('Les mises à jour depuis l’appli sont disponibles sur Android.', null),
+          UpdateStatus.checking => ('${installed}Recherche d’une nouvelle version…', null),
+          UpdateStatus.upToDate => (
+            '${installed}sDash est à jour.',
+            AppButton(label: 'Vérifier', icon: Icons.refresh_rounded, compact: true, onPressed: u.check),
+          ),
+          UpdateStatus.available => (
+            '${installed}La version $latest est disponible.',
+            AppButton(label: 'Installer', icon: Icons.download_rounded, compact: true, onPressed: u.install),
+          ),
+          UpdateStatus.needsPermission => (
+            'Dans la page d’Android qui s’est ouverte, activez « Autoriser cette source », '
+                'puis revenez et touchez Installer.',
+            AppButton(label: 'Installer', icon: Icons.download_rounded, compact: true, onPressed: u.install),
+          ),
+          UpdateStatus.downloading => ('Téléchargement de la version $latest… ${(u.progress * 100).round()} %', null),
+          UpdateStatus.installing => (
+            'Touchez « Mettre à jour » dans la fenêtre d’Android. sDash redémarrera sur la nouvelle version.',
+            AppButton(label: 'Relancer', icon: Icons.download_rounded, compact: true, onPressed: u.install),
+          ),
+          UpdateStatus.error => (
+            u.error ?? 'Erreur',
+            AppButton(label: 'Réessayer', icon: Icons.refresh_rounded, compact: true, onPressed: u.check),
+          ),
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(text, style: t.secondary)),
+                if (action != null) ...[const SizedBox(width: 12), action],
+              ],
+            ),
+            if (u.status == UpdateStatus.downloading) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: u.progress, minHeight: 8),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

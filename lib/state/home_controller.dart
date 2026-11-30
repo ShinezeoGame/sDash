@@ -9,7 +9,9 @@ import '../data/home_backend.dart';
 import '../data/network/net_tools.dart' as net;
 import '../data/settings.dart';
 import '../data/system_bridge.dart';
+import '../data/updates.dart';
 import '../models/home.dart';
+import 'update_controller.dart';
 
 /// Message éphémère affiché en bas de l'écran.
 class AppMessage {
@@ -26,9 +28,17 @@ typedef BackendFactory = HomeBackend Function(AppSettings settings);
 /// Les commandes sont appliquées immédiatement à l'écran (mise à jour optimiste),
 /// puis confirmées par le backend.
 class HomeController extends ChangeNotifier {
-  HomeController({SettingsStore? store, BackendFactory? backendFactory, this.applySystemSettings = true})
-    : _store = store ?? SettingsStore(),
-      _backendFactory = backendFactory ?? defaultBackendFactory;
+  HomeController({
+    SettingsStore? store,
+    BackendFactory? backendFactory,
+    UpdateSource? updateSource,
+    this.applySystemSettings = true,
+  }) : _store = store ?? SettingsStore(),
+       _backendFactory = backendFactory ?? defaultBackendFactory,
+       updates = UpdateController(source: updateSource);
+
+  /// Mises à jour de l'appli (GitHub Releases).
+  final UpdateController updates;
 
   final SettingsStore _store;
   final BackendFactory _backendFactory;
@@ -82,6 +92,8 @@ class HomeController extends ChangeNotifier {
     await _startBackend();
     _ready = true;
     _notify();
+    // Hors tests : recherche des nouvelles versions, sans retarder l'affichage.
+    if (applySystemSettings) unawaited(updates.start());
   }
 
   Future<void> _applySystem() async {
@@ -399,6 +411,7 @@ class HomeController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    updates.dispose();
     unawaited(_stopBackend());
     unawaited(_messages.close());
     super.dispose();
