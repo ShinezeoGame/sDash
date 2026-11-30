@@ -89,6 +89,30 @@ secrète ; les commandes pour le retirer sont en tête du script
 Pour l'allumage, le réveil par le réseau doit aussi être activé dans le BIOS/UEFI du PC
 (« Wake on LAN » ou « Power On By PCI-E »), et le PC doit être relié en **câble Ethernet**.
 
+### Hors de la maison
+
+Sans Home Assistant, la tablette envoie elle-même les commandes aux ordinateurs : elle doit
+être sur le Wi-Fi de la maison. Avec Home Assistant, sDash les fait passer par lui, puisqu'il
+est à la maison, et tout marche aussi depuis un téléphone en déplacement :
+
+- **Allumer** : ajoutez une fois l'intégration **Wake on LAN** dans Home Assistant (avec l'adresse
+  MAC d'un des ordinateurs) ; sDash utilise ensuite son service pour réveiller toutes les machines.
+- **Savoir si c'est allumé** : ajoutez l'intégration **Ping (ICMP)** avec l'adresse IP de
+  chaque machine. sDash reconnaît le capteur `binary_sensor.192_168_1_112` (ou un capteur
+  renommé du nom de l'ordinateur).
+- **Éteindre un PC Windows** : déclarez une commande REST dans `configuration.yaml`, puis
+  saisissez `rest_command.eteindre_pc` dans « Entité Home Assistant pour éteindre » :
+
+  ```yaml
+  rest_command:
+    eteindre_pc:
+      url: !secret url_extinction_pc
+      method: post
+  ```
+
+  et dans `secrets.yaml`, l'URL affichée par le script d'installation :
+  `url_extinction_pc: "http://192.168.1.112:8765/…/eteindre"`.
+
 ## Tablette murale
 
 Dans **Réglages → Affichage** : **Garder l'écran allumé** et **Plein écran**. Le thème

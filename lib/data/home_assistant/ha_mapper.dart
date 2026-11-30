@@ -19,6 +19,8 @@ const haRelevantDomains = {
   'input_boolean',
   'vacuum',
   'media_player',
+  // Seuls les capteurs de connexion (intégration Ping) sont gardés (voir [haKeepEntity]).
+  'binary_sensor',
   // Seuls les capteurs de batterie sont gardés (voir [haKeepEntity]).
   'sensor',
 };
@@ -28,8 +30,9 @@ const haRelevantDomains = {
 bool haKeepEntity(String entityId, Map<String, dynamic>? state) {
   final domain = haDomain(entityId);
   if (!haRelevantDomains.contains(domain)) return false;
-  if (domain != 'sensor') return true;
   final attrs = state?['attributes'];
+  if (domain == 'binary_sensor') return attrs is Map && attrs['device_class'] == 'connectivity';
+  if (domain != 'sensor') return true;
   return attrs is Map && attrs['device_class'] == 'battery';
 }
 
@@ -392,6 +395,8 @@ HomeState mapHomeAssistant({
 (String, String) triggerService(String entityId) {
   final domain = haDomain(entityId);
   return switch (domain) {
+    // Commande REST déclarée dans configuration.yaml (ex. appel du service d'extinction d'un PC).
+    'rest_command' => (domain, entityId.substring(domain.length + 1)),
     'button' || 'input_button' => (domain, 'press'),
     'script' || 'scene' => (domain, 'turn_on'),
     _ => (domain, 'turn_off'),
@@ -498,3 +503,26 @@ List<double>? parseEnergyWeek(dynamic result, String statisticId, DateTime now) 
   MediaCommand.volumeDown => ('volume_down', const {}),
   MediaCommand.toggleMute => ('volume_mute', {'is_volume_muted': attrs['is_volume_muted'] != true}),
 };
+
+/// État d'une machine vu par Home Assistant, d'après le capteur de l'intégration Ping qui la
+/// surveille : `binary_sensor.192_168_1_112`, ou un capteur renommé du nom de l'ordinateur.
+/// `null` si aucun capteur ne la suit ou s'il est indisponible.
+bool? haHostOnline(Map<String, Json> states, String host, {String? name}) {
+  final ip = host.trim();
+  if (ip.isEmpty) return null;
+  final byId = 'binary_sensor.${ip.replaceAll('.', '_')}';
+  final wanted = {ip.toLowerCase(), if (name != null && name.trim().isNotEmpty) name.trim().toLowerCase()};
+  for (final entry in states.entries) {
+    if (haDomain(entry.key) != 'binary_sensor') continue;
+    final attrs = entry.value['attributes'];
+    if (attrs is! Map || attrs['device_class'] != 'connectivity') continue;
+    final friendly = (attrs['friendly_name'] as String? ?? '').trim().toLowerCase();
+    if (entry.key != byId && !wanted.contains(friendly)) continue;
+    return switch (entry.value['state']) {
+      'on' => true,
+      'off' => false,
+      _ => null,
+    };
+  }
+  return null;
+}

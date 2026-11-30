@@ -449,6 +449,31 @@ void main() {
       expect(const ComputerConfig(id: 'p', name: 'PC du salon').isServer, isFalse);
     });
 
+    test('PC suivi par l’intégration Ping, extinction par une commande REST', () {
+      Json ping(String id, String state, String name) =>
+          entity(id, state, {'friendly_name': name, 'device_class': 'connectivity'});
+      final states = <String, Json>{
+        'binary_sensor.192_168_1_112': ping('binary_sensor.192_168_1_112', 'on', '192.168.1.112'),
+        'binary_sensor.nas': ping('binary_sensor.nas', 'off', 'NAS'),
+        'binary_sensor.box': ping('binary_sensor.box', 'unavailable', '192.168.1.254'),
+      };
+      expect(haHostOnline(states, '192.168.1.112', name: 'PC Ben'), isTrue);
+      expect(
+        haHostOnline(states, '192.168.1.39', name: 'NAS'),
+        isFalse,
+        reason: 'capteur renommé du nom de l’ordinateur',
+      );
+      expect(haHostOnline(states, '192.168.1.254'), isNull, reason: 'capteur indisponible');
+      expect(haHostOnline(states, '192.168.1.50'), isNull, reason: 'aucun capteur');
+
+      expect(haKeepEntity('binary_sensor.192_168_1_112', states['binary_sensor.192_168_1_112']), isTrue);
+      expect(
+        haKeepEntity('binary_sensor.mouvement', entity('binary_sensor.mouvement', 'off', {'device_class': 'motion'})),
+        isFalse,
+      );
+      expect(triggerService('rest_command.eteindre_pc_ben'), ('rest_command', 'eteindre_pc_ben'));
+    });
+
     test('un ordinateur Home Assistant avec entité d’extinction peut être éteint', () {
       final home = mapHomeAssistant(
         states: {...states, 'button.nas_wake': entity('button.nas_wake', 'unknown')},

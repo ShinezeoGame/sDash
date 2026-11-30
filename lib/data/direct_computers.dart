@@ -6,16 +6,25 @@ import 'network/net_tools.dart' as net;
 import 'network/wake_on_lan.dart';
 import 'settings.dart';
 
-/// Ordinateurs pilotés directement depuis la tablette : réveil par paquet magique,
-/// état déduit d'une sonde réseau, extinction via une URL optionnelle.
+/// Ordinateurs pilotés par leur adresse MAC et leur IP : réveil par paquet magique,
+/// état déduit d'une sonde réseau, extinction via une URL ou une entité Home Assistant.
+///
+/// En mode Home Assistant, tout passe de préférence par Home Assistant, qui est à la maison :
+/// les commandes marchent aussi quand la tablette ou le téléphone est ailleurs.
 class DirectComputers {
-  DirectComputers(this.configs, {this.trigger});
+  DirectComputers(this.configs, {this.trigger, this.wake, this.online});
 
   final List<ComputerConfig> configs;
 
   /// Déclenche une entité Home Assistant (extinction par `haShutdownEntity`) ;
   /// nul hors mode Home Assistant.
   final Future<void> Function(String entityId)? trigger;
+
+  /// Réveil relayé par Home Assistant (service `wake_on_lan.send_magic_packet`).
+  final Future<void> Function(String mac, String broadcast)? wake;
+
+  /// État vu par Home Assistant (capteur de l'intégration Ping) : `null` si aucun capteur.
+  final bool? Function(String host, String name)? online;
 
   bool _canShutdown(ComputerConfig c) =>
       c.shutdownUrl.trim().isNotEmpty || (c.haShutdownEntity.trim().isNotEmpty && trigger != null);
@@ -76,7 +85,8 @@ class DirectComputers {
   }
 
   Future<void> _probe(ComputerConfig c) async {
-    if (!net.netToolsSupported || _probing.contains(c.id)) return;
+    final viaHa = online?.call(c.host, c.name);
+    if ((!net.netToolsSupported && viaHa == null) || _probing.contains(c.id)) return;
     if (c.host.trim().isEmpty) {
       // Sans adresse à sonder, l'état réel est inconnu : on lève l'indicateur « démarrage ».
       final since = _busySince[c.id];
@@ -90,7 +100,7 @@ class DirectComputers {
     _probing.add(c.id);
     _lastProbe[c.id] = DateTime.now();
     try {
-      final reachable = await net.isHostReachable(c.host, extraPorts: extraProbePorts(c));
+      final reachable = viaHa ?? await net.isHostReachable(c.host, extraPorts: extraProbePorts(c));
       final previous = _states[c.id];
       final since = _busySince[c.id];
       PowerState next;
@@ -118,15 +128,16 @@ class DirectComputers {
   Future<void> setPower(String deviceId, bool on) async {
     final config = configs.where((c) => DirectComputers.deviceId(c) == deviceId).firstOrNull;
     if (config == null) throw const BackendException('Ordinateur introuvable');
-    final viaHomeAssistant = !on && config.shutdownUrl.trim().isEmpty && _canShutdown(config);
-    if (!net.netToolsSupported && !viaHomeAssistant) {
+    // L'extinction par Home Assistant est préférée : elle marche aussi hors de la maison.
+    final viaHomeAssistant = !on && config.haShutdownEntity.trim().isNotEmpty && trigger != null;
+    if (!net.netToolsSupported && !viaHomeAssistant && !(on && wake != null)) {
       throw const BackendException('Le pilotage réseau n’est disponible que sur la tablette.');
     }
     if (on) {
       if (!isValidMac(config.mac)) {
         throw BackendException('Adresse MAC manquante ou invalide pour « ${config.name} ».');
       }
-      await net.sendMagicPacket(config.mac, broadcast: config.broadcast);
+      await _sendWake(config);
       _states[config.id] = PowerState.starting;
     } else {
       if (viaHomeAssistant) {
@@ -140,6 +151,21 @@ class DirectComputers {
     }
     _busySince[config.id] = DateTime.now();
     _publish();
+  }
+
+  /// Réveil : par Home Assistant d'abord (à la maison, toujours sur le bon réseau), puis
+  /// directement depuis la tablette si Home Assistant n'a pas pu l'envoyer.
+  Future<void> _sendWake(ComputerConfig config) async {
+    final relay = wake;
+    if (relay != null) {
+      try {
+        await relay(config.mac, config.broadcast);
+        return;
+      } catch (e) {
+        if (!net.netToolsSupported) rethrow;
+      }
+    }
+    await net.sendMagicPacket(config.mac, broadcast: config.broadcast);
   }
 }
 

@@ -389,10 +389,35 @@ class HomeAssistantBackend implements HomeBackend {
   }
 
   @override
-  Future<void> triggerEntity(String entityId) {
+  Future<void> triggerEntity(String entityId) async {
     final (domain, service) = triggerService(entityId);
+    if (domain == 'rest_command') {
+      // Une commande REST est un service, sans entité cible.
+      await _call({
+        'type': 'call_service',
+        'domain': domain,
+        'service': service,
+        'service_data': const <String, dynamic>{},
+      });
+      return;
+    }
     return _service(domain, service, entityId);
   }
+
+  /// Réveil par le réseau envoyé par Home Assistant, depuis la maison : fonctionne même quand
+  /// la tablette ou le téléphone n'est pas sur le Wi-Fi (intégration « Wake on LAN » requise).
+  Future<void> wakeOnLan(String mac, String broadcast) => _call({
+    'type': 'call_service',
+    'domain': 'wake_on_lan',
+    'service': 'send_magic_packet',
+    'service_data': {
+      'mac': mac,
+      if (broadcast.trim().isNotEmpty && broadcast.trim() != '255.255.255.255') 'broadcast_address': broadcast.trim(),
+    },
+  });
+
+  /// Machine allumée ou non selon Home Assistant (intégration Ping), `null` si inconnu.
+  bool? hostOnline(String host, String name) => haHostOnline(_entities, host, name: name);
 
   @override
   Future<void> activateScene(String id) => _service(haDomain(id), 'turn_on', id);

@@ -8,6 +8,7 @@
 #   - crée C:\ProgramData\sDash : une clé secrète aléatoire (config.json) et le service (extinction.ps1) ;
 #   - lance ce service à chaque démarrage de Windows (tâche planifiée, compte SYSTEM) ;
 #   - ouvre son port (8765) dans le pare-feu, pour le réseau local uniquement ;
+#   - autorise le ping depuis le réseau local (Home Assistant voit ainsi si le PC est allumé) ;
 #   - active le réveil par le réseau sur la carte réseau et coupe le « démarrage rapide » ;
 #   - affiche les trois informations à recopier dans sDash.
 # Le service n'éteint le PC que sur une demande POST contenant la clé secrète.
@@ -15,6 +16,7 @@
 # Pour tout retirer (PowerShell administrateur) :
 #   Unregister-ScheduledTask -TaskName 'sDash - extinction' -Confirm:$false
 #   Remove-NetFirewallRule -DisplayName 'sDash - extinction'
+#   Remove-NetFirewallRule -DisplayName 'sDash - ping'
 #   Remove-Item -Recurse -Force "$env:ProgramData\sDash"
 
 $ErrorActionPreference = 'Stop'
@@ -72,6 +74,10 @@ Set-Content -Path (Join-Path $dir 'extinction.ps1') -Value $service -Encoding UT
 Get-NetFirewallRule -DisplayName $taskName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 New-NetFirewallRule -DisplayName $taskName -Direction Inbound -Action Allow -Protocol TCP `
     -LocalPort $config.port -RemoteAddress LocalSubnet -Profile Any | Out-Null
+# Ping (ICMP) : Windows le bloque par défaut ; Home Assistant s'en sert pour savoir si le PC est allumé.
+Get-NetFirewallRule -DisplayName 'sDash - ping' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName 'sDash - ping' -Direction Inbound -Action Allow -Protocol ICMPv4 -IcmpType 8 `
+    -RemoteAddress LocalSubnet -Profile Any | Out-Null
 
 # Démarrage automatique avec Windows, sans fenêtre, relancé en cas d'erreur.
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' `

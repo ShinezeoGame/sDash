@@ -126,6 +126,37 @@ void main() {
     );
   });
 
+  test('PC loin de la maison : allumage, état et extinction passent par Home Assistant', () async {
+    final woken = <String>[];
+    final triggered = <String>[];
+    final pcs = DirectComputers(
+      const [
+        ComputerConfig(
+          id: 'ben',
+          name: 'PC Ben',
+          mac: '34:5A:60:01:B4:C3',
+          host: '192.168.1.112',
+          shutdownUrl: 'http://192.168.1.112:8765/cle/eteindre',
+          haShutdownEntity: 'rest_command.eteindre_pc_ben',
+        ),
+      ],
+      trigger: (entity) async => triggered.add(entity),
+      wake: (mac, broadcast) async => woken.add(mac),
+      online: (host, name) => false,
+    );
+    pcs.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(pcs.current.single.state, PowerState.off, reason: 'état donné par Home Assistant');
+
+    await pcs.setPower(pcs.current.single.id, true);
+    expect(woken, ['34:5A:60:01:B4:C3'], reason: 'réveil envoyé par Home Assistant');
+    expect(pcs.current.single.state, PowerState.starting);
+
+    await pcs.setPower(pcs.current.single.id, false);
+    expect(triggered, ['rest_command.eteindre_pc_ben'], reason: 'préféré à l’URL, injoignable hors de la maison');
+    await pcs.dispose();
+  });
+
   group('contrôleur', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 

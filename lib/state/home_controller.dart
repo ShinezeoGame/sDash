@@ -116,10 +116,15 @@ class HomeController extends ChangeNotifier {
       );
 
     final usesHa = backend is HomeAssistantBackend;
-    final direct = DirectComputers([
-      for (final c in _settings.computers)
-        if (!(usesHa && c.usesHomeAssistant)) c,
-    ], trigger: usesHa ? backend.triggerEntity : null);
+    final direct = DirectComputers(
+      [
+        for (final c in _settings.computers)
+          if (!(usesHa && c.usesHomeAssistant)) c,
+      ],
+      trigger: usesHa ? backend.triggerEntity : null,
+      wake: usesHa ? backend.wakeOnLan : null,
+      online: usesHa ? backend.hostOnline : null,
+    );
     _direct = direct;
     _directComputers = direct.current;
     _subscriptions.add(
@@ -365,9 +370,19 @@ class HomeController extends ChangeNotifier {
     final device = _state.media.where((m) => m.id == id).firstOrNull;
     if (device == null) return;
     if (command == MediaCommand.turnOn && device.canWake) {
-      // Une télé en veille n'est plus joignable par Home Assistant : la tablette la réveille.
+      // Une télé en veille n'est plus pilotable par DLNA : réveil par le réseau, envoyé par
+      // Home Assistant s'il est là (marche aussi hors de la maison), sinon par la tablette.
       try {
-        await net.sendMagicPacket(device.wakeMac!);
+        final backend = _backend;
+        if (backend is HomeAssistantBackend) {
+          try {
+            await backend.wakeOnLan(device.wakeMac!, '');
+          } catch (_) {
+            await net.sendMagicPacket(device.wakeMac!);
+          }
+        } else {
+          await net.sendMagicPacket(device.wakeMac!);
+        }
         post('Allumage de « ${device.name} » demandé');
       } catch (e) {
         post(describeError(e), isError: true);

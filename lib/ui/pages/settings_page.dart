@@ -589,7 +589,7 @@ class _ComputerDialogState extends State<_ComputerDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Entité Home Assistant pour éteindre (facultatif)',
                     hintText: 'button.nas_shut_down',
-                    helperText: 'Bouton ou script qui l’éteint',
+                    helperText: 'Bouton, script ou rest_command : marche aussi hors de chez vous',
                   ),
                   validator: _entityFormat,
                 ),
