@@ -125,6 +125,7 @@ class AppSettings {
     this.uiSize = UiSize.auto,
     this.keepScreenOn = true,
     this.immersive = true,
+    this.navHidden = false,
   });
 
   final String userName;
@@ -140,6 +141,9 @@ class AppSettings {
   final UiSize uiSize;
   final bool keepScreenOn;
   final bool immersive;
+
+  /// Menu de navigation masqué : la page occupe tout l'écran, un petit bouton le rappelle.
+  final bool navHidden;
 
   bool get homeAssistantConfigured => haUrl.trim().isNotEmpty && haToken.trim().isNotEmpty;
 
@@ -163,6 +167,7 @@ class AppSettings {
     UiSize? uiSize,
     bool? keepScreenOn,
     bool? immersive,
+    bool? navHidden,
   }) => AppSettings(
     userName: userName ?? this.userName,
     backend: backend ?? this.backend,
@@ -174,6 +179,7 @@ class AppSettings {
     uiSize: uiSize ?? this.uiSize,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     immersive: immersive ?? this.immersive,
+    navHidden: navHidden ?? this.navHidden,
   );
 
   Map<String, dynamic> toJson() => {
@@ -187,6 +193,7 @@ class AppSettings {
     'uiSize': uiSize.name,
     'keepScreenOn': keepScreenOn,
     'immersive': immersive,
+    'navHidden': navHidden,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -203,6 +210,7 @@ class AppSettings {
     uiSize: UiSize.values.firstWhere((v) => v.name == json['uiSize'], orElse: () => UiSize.auto),
     keepScreenOn: json['keepScreenOn'] as bool? ?? true,
     immersive: json['immersive'] as bool? ?? true,
+    navHidden: json['navHidden'] as bool? ?? false,
   );
 }
 

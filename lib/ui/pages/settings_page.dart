@@ -349,6 +349,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: (v) => home.updateSettings(home.settings.copyWith(immersive: v)),
                 ),
               ),
+              _SettingRow(
+                title: 'Masquer le menu',
+                subtitle: 'La page occupe tout l’écran ; le petit bouton en bas à gauche fait revenir le menu',
+                control: AppSwitch(
+                  label: 'Masquer le menu',
+                  value: settings.navHidden,
+                  onChanged: (v) => home.updateSettings(home.settings.copyWith(navHidden: v)),
+                ),
+              ),
             ],
           ),
         ),

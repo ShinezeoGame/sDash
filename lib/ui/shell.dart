@@ -78,10 +78,17 @@ class _ShellState extends State<Shell> {
     AppSection.settings => const SettingsPage(),
   };
 
+  void _setNavHidden(bool hidden) {
+    final home = HomeScope.read(context);
+    HapticFeedback.selectionClick();
+    home.updateSettings(home.settings.copyWith(navHidden: hidden));
+  }
+
   @override
   Widget build(BuildContext context) {
     final home = HomeScope.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 700;
+    final navHidden = home.settings.navHidden;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     final page = Padding(
@@ -109,62 +116,29 @@ class _ShellState extends State<Shell> {
           child: ShellNav(
             current: _section,
             goTo: _go,
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _NavRail(selected: _section, onSelect: _go),
-                      Expanded(child: page),
-                    ],
-                  )
-                : Column(
-                    children: [
-                      Expanded(child: page),
-                      _BottomNav(selected: _section, onSelect: _go),
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavRail extends StatelessWidget {
-  const _NavRail({required this.selected, required this.onSelect});
-
-  final AppSection selected;
-  final ValueChanged<AppSection> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    Widget item(AppSection s) =>
-        _NavItem(key: ValueKey('nav-${s.name}'), section: s, selected: s == selected, onTap: () => onSelect(s));
-    return Container(
-      width: 96,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(right: BorderSide(color: c.border)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Column(
-                // Toutes les entrées ont la même largeur, quelle que soit la longueur du libellé.
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final s in AppSection.values.where((s) => s != AppSection.settings)) ...[
-                    item(s),
-                    const SizedBox(height: 6),
-                  ],
-                  const Spacer(),
-                  item(AppSection.settings),
-                ],
-              ),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!navHidden)
+                              _NavRail(selected: _section, onSelect: _go, onHide: () => _setNavHidden(true)),
+                            Expanded(child: page),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            Expanded(child: page),
+                            if (!navHidden)
+                              _BottomNav(selected: _section, onSelect: _go, onHide: () => _setNavHidden(true)),
+                          ],
+                        ),
+                ),
+                // Menu masqué : un petit bouton discret le fait réapparaître.
+                if (navHidden) Positioned(left: 8, bottom: 8, child: _ShowNavButton(onTap: () => _setNavHidden(false))),
+              ],
             ),
           ),
         ),
@@ -173,11 +147,72 @@ class _NavRail extends StatelessWidget {
   }
 }
 
-class _BottomNav extends StatelessWidget {
-  const _BottomNav({required this.selected, required this.onSelect});
+class _NavRail extends StatelessWidget {
+  const _NavRail({required this.selected, required this.onSelect, required this.onHide});
 
   final AppSection selected;
   final ValueChanged<AppSection> onSelect;
+  final VoidCallback onHide;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: 96,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(right: BorderSide(color: c.border)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Écran bas (téléphone en paysage) : entrées resserrées pour que tout tienne sans défiler.
+          final dense = constraints.maxHeight < 520;
+          final gap = dense ? 4.0 : 6.0;
+          Widget item(AppSection s) => _NavItem(
+            key: ValueKey('nav-${s.name}'),
+            section: s,
+            selected: s == selected,
+            dense: dense,
+            onTap: () => onSelect(s),
+          );
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  // Toutes les entrées ont la même largeur, quelle que soit la longueur du libellé.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final s in AppSection.values.where((s) => s != AppSection.settings)) ...[
+                      item(s),
+                      SizedBox(height: gap),
+                    ],
+                    const Spacer(),
+                    item(AppSection.settings),
+                    SizedBox(height: gap),
+                    _HideNavButton(
+                      onTap: onHide,
+                      icon: Icons.keyboard_double_arrow_left_rounded,
+                      height: dense ? 36 : 44,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({required this.selected, required this.onSelect, required this.onHide});
+
+  final AppSection selected;
+  final ValueChanged<AppSection> onSelect;
+  final VoidCallback onHide;
 
   @override
   Widget build(BuildContext context) {
@@ -199,18 +234,84 @@ class _BottomNav extends StatelessWidget {
                 onTap: () => onSelect(s),
               ),
             ),
+          SizedBox(
+            width: 32,
+            child: _HideNavButton(onTap: onHide, icon: Icons.keyboard_double_arrow_down_rounded),
+          ),
         ],
       ),
     );
   }
 }
 
+/// Petit bouton « Masquer le menu », discret, au bout de la barre de navigation.
+class _HideNavButton extends StatelessWidget {
+  const _HideNavButton({required this.onTap, required this.icon, this.height = 44});
+
+  final VoidCallback onTap;
+  final IconData icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: 'Masquer le menu',
+      child: Semantics(
+        button: true,
+        label: 'Masquer le menu',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: height,
+            child: Icon(icon, size: 22, color: c.textFaint),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Menu masqué : petit bouton rond, en bas à gauche, qui le fait réapparaître.
+class _ShowNavButton extends StatelessWidget {
+  const _ShowNavButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: 'Afficher le menu',
+      child: Semantics(
+        button: true,
+        label: 'Afficher le menu',
+        excludeSemantics: true,
+        child: Material(
+          color: c.surface,
+          shape: CircleBorder(side: BorderSide(color: c.border)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(width: 44, height: 44, child: Icon(Icons.menu_rounded, size: 22, color: c.textMuted)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavItem extends StatelessWidget {
-  const _NavItem({super.key, required this.section, required this.selected, required this.onTap});
+  const _NavItem({super.key, required this.section, required this.selected, required this.onTap, this.dense = false});
 
   final AppSection section;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Entrée resserrée (rail sur un écran bas).
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +328,7 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+            padding: EdgeInsets.symmetric(vertical: dense ? 5 : 9, horizontal: 2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

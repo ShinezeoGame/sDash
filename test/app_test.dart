@@ -88,6 +88,31 @@ void main() {
     });
   }
 
+  for (final entry in {
+    'tablette': const Size(1280, 800),
+    'téléphone paysage': const Size(780, 360),
+    'téléphone': const Size(412, 915),
+  }.entries) {
+    testWidgets('menu masqué puis rappelé par le petit bouton — ${entry.key}', (tester) async {
+      final controller = await pumpApp(tester, entry.value);
+      expect(find.byKey(const ValueKey('nav-dashboard')), findsOneWidget);
+      expect(find.byTooltip('Masquer le menu').hitTestable(), findsOneWidget, reason: 'visible sans défiler');
+
+      await tester.tap(find.byTooltip('Masquer le menu'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('nav-dashboard')), findsNothing);
+      expect(controller.settings.navHidden, isTrue, reason: 'choix mémorisé');
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byTooltip('Afficher le menu'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('nav-dashboard')), findsOneWidget);
+      expect(controller.settings.navHidden, isFalse);
+
+      await tearDownApp(tester, controller);
+    });
+  }
+
   testWidgets('thème sombre : toutes les pages s’affichent sans débordement', (tester) async {
     SharedPreferences.setMockInitialValues({'sdash.settings': '{"theme":"dark"}'});
     final controller = await pumpApp(tester, const Size(1280, 800));
