@@ -7,6 +7,9 @@ enum BackendKind { demo, homeAssistant }
 /// Thème de l'interface : automatique (suit le réglage de la tablette), clair ou sombre.
 enum AppThemeMode { auto, light, dark }
 
+/// Taille de l'affichage : automatique (selon l'écran) ou choisie.
+enum UiSize { auto, small, normal, large }
+
 /// Un ordinateur pilotable : soit en direct (Wake-on-LAN + ping depuis la tablette),
 /// soit via une entité Home Assistant (ex. `switch.pc_bureau`).
 class ComputerConfig {
@@ -119,6 +122,7 @@ class AppSettings {
     this.energySensor = '',
     this.computers = const [],
     this.theme = AppThemeMode.auto,
+    this.uiSize = UiSize.auto,
     this.keepScreenOn = true,
     this.immersive = true,
   });
@@ -133,6 +137,7 @@ class AppSettings {
   final List<ComputerConfig> computers;
 
   final AppThemeMode theme;
+  final UiSize uiSize;
   final bool keepScreenOn;
   final bool immersive;
 
@@ -155,6 +160,7 @@ class AppSettings {
     String? energySensor,
     List<ComputerConfig>? computers,
     AppThemeMode? theme,
+    UiSize? uiSize,
     bool? keepScreenOn,
     bool? immersive,
   }) => AppSettings(
@@ -165,6 +171,7 @@ class AppSettings {
     energySensor: energySensor ?? this.energySensor,
     computers: computers ?? this.computers,
     theme: theme ?? this.theme,
+    uiSize: uiSize ?? this.uiSize,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     immersive: immersive ?? this.immersive,
   );
@@ -177,6 +184,7 @@ class AppSettings {
     'energySensor': energySensor,
     'computers': computers.map((c) => c.toJson()).toList(),
     'theme': theme.name,
+    'uiSize': uiSize.name,
     'keepScreenOn': keepScreenOn,
     'immersive': immersive,
   };
@@ -192,6 +200,7 @@ class AppSettings {
         .map(ComputerConfig.fromJson)
         .toList(),
     theme: AppThemeMode.values.firstWhere((v) => v.name == json['theme'], orElse: () => AppThemeMode.auto),
+    uiSize: UiSize.values.firstWhere((v) => v.name == json['uiSize'], orElse: () => UiSize.auto),
     keepScreenOn: json['keepScreenOn'] as bool? ?? true,
     immersive: json['immersive'] as bool? ?? true,
   );

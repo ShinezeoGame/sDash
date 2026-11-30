@@ -312,6 +312,25 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               _SettingRow(
+                title: 'Taille de l’affichage',
+                subtitle: 'Auto réduit l’affichage sur téléphone',
+                wide: true,
+                control: SizedBox(
+                  width: 360,
+                  child: Segmented<UiSize>(
+                    values: UiSize.values,
+                    selected: settings.uiSize,
+                    labelOf: (s) => switch (s) {
+                      UiSize.auto => 'Auto',
+                      UiSize.small => 'Petite',
+                      UiSize.normal => 'Normale',
+                      UiSize.large => 'Grande',
+                    },
+                    onSelected: (s) => home.updateSettings(home.settings.copyWith(uiSize: s)),
+                  ),
+                ),
+              ),
+              _SettingRow(
                 title: 'Garder l’écran allumé',
                 subtitle: 'Pour une tablette fixée au mur',
                 control: AppSwitch(

@@ -1,3 +1,5 @@
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sdash/data/demo_backend.dart';
@@ -5,6 +7,7 @@ import 'package:sdash/data/settings.dart';
 import 'package:sdash/models/home.dart';
 import 'package:sdash/state/home_controller.dart';
 import 'package:sdash/ui/format.dart';
+import 'package:sdash/ui/zoom.dart';
 
 void main() {
   group('format français', () {
@@ -82,6 +85,15 @@ void main() {
     });
   });
 
+  test('taille de l’affichage : 80 % sur téléphone, 90 % sur tablette 7", 100 % au-delà', () {
+    expect(uiScaleFor(UiSize.auto, const Size(360, 780)), 0.8, reason: 'Galaxy S25');
+    expect(uiScaleFor(UiSize.auto, const Size(780, 360)), 0.8, reason: 'même téléphone en paysage');
+    expect(uiScaleFor(UiSize.auto, const Size(1024, 600)), 0.9);
+    expect(uiScaleFor(UiSize.auto, const Size(1280, 800)), 1.0);
+    expect(uiScaleFor(UiSize.small, const Size(1280, 800)), 0.7);
+    expect(uiScaleFor(UiSize.large, const Size(360, 780)), 1.15);
+  });
+
   group('contrôleur', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -122,6 +134,9 @@ void main() {
       expect(loaded.theme, AppThemeMode.auto, reason: 'le thème suit la tablette par défaut');
       await store.save(loaded.copyWith(theme: AppThemeMode.dark));
       expect((await store.load()).theme, AppThemeMode.dark);
+      expect(loaded.uiSize, UiSize.auto);
+      await store.save(loaded.copyWith(uiSize: UiSize.small));
+      expect((await store.load()).uiSize, UiSize.small);
       expect(loaded.needsReconnect(loaded.copyWith(userName: 'Sam')), isFalse);
       expect(loaded.needsReconnect(loaded.copyWith(backend: BackendKind.homeAssistant)), isTrue);
     });

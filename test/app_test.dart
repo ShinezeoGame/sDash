@@ -56,6 +56,7 @@ void main() {
     'tablette 7" paysage 1024×600': Size(1024, 600),
     'tablette portrait 800×1280': Size(800, 1280),
     'téléphone 412×915': Size(412, 915),
+    'téléphone paysage 780×360 (Galaxy S25)': Size(780, 360),
   };
 
   for (final entry in sizes.entries) {
@@ -109,6 +110,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       expect(tester.takeException(), isNull, reason: 'page ${section.label}');
     }
+    await tearDownApp(tester, controller);
+  });
+
+  testWidgets('taille de l’affichage : réduite sur téléphone en auto, réglable', (tester) async {
+    double logicalWidth() => MediaQuery.sizeOf(tester.element(find.byType(Shell))).width;
+
+    var controller = await pumpApp(tester, const Size(412, 915));
+    expect(logicalWidth(), closeTo(412 / 0.8, 0.01), reason: 'auto : 80 % sur téléphone');
+    await controller.updateSettings(controller.settings.copyWith(uiSize: UiSize.normal));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(logicalWidth(), closeTo(412, 0.01));
+    await tearDownApp(tester, controller);
+
+    controller = await pumpApp(tester, const Size(1280, 800));
+    expect(logicalWidth(), closeTo(1280, 0.01), reason: 'auto : taille normale sur tablette');
+    await controller.updateSettings(controller.settings.copyWith(uiSize: UiSize.small));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(logicalWidth(), closeTo(1280 / 0.7, 0.01));
+    expect(tester.takeException(), isNull);
     await tearDownApp(tester, controller);
   });
 

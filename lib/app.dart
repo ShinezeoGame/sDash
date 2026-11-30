@@ -6,6 +6,7 @@ import 'state/home_controller.dart';
 import 'state/home_scope.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
+import 'ui/zoom.dart';
 
 class SDashApp extends StatefulWidget {
   const SDashApp({super.key, required this.controller});
@@ -21,6 +22,7 @@ class _SDashAppState extends State<SDashApp> {
   static final _dark = buildTheme(Brightness.dark);
 
   late AppThemeMode _mode = widget.controller.settings.theme;
+  late UiSize _size = widget.controller.settings.uiSize;
 
   @override
   void initState() {
@@ -34,10 +36,16 @@ class _SDashAppState extends State<SDashApp> {
     super.dispose();
   }
 
-  /// L'application entière n'est reconstruite que si le thème choisi change.
+  /// L'application entière n'est reconstruite que si le thème ou la taille choisis changent.
   void _onControllerChanged() {
     final mode = widget.controller.settings.theme;
-    if (mode != _mode) setState(() => _mode = mode);
+    final size = widget.controller.settings.uiSize;
+    if (mode != _mode || size != _size) {
+      setState(() {
+        _mode = mode;
+        _size = size;
+      });
+    }
   }
 
   @override
@@ -57,6 +65,8 @@ class _SDashAppState extends State<SDashApp> {
         locale: const Locale('fr', 'FR'),
         supportedLocales: const [Locale('fr', 'FR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) =>
+            UiZoom(scale: uiScaleFor(_size, MediaQuery.sizeOf(context)), child: child ?? const SizedBox()),
         home: const Shell(),
       ),
     );

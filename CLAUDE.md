@@ -11,11 +11,15 @@
     jamais de couleur en dur dans un widget.
   - Tuile ambrée = appareil allumé, tuile neutre = éteint (`ToggleTile`, `Tile`).
   - Commandes directes : boutons − / + pour le chauffage, ▲ ■ ▼ pour les volets ; zones
-    tactiles d'au moins 44 px ; contraste AA.
+    tactiles d'au moins 44 px à la taille normale ; contraste AA.
+  - Taille de l'affichage (Réglages → Affichage, `lib/ui/zoom.dart`) : toute l'interface est
+    mise à l'échelle. En automatique : 80 % sur téléphone (demandé par l'utilisateur, l'affichage
+    tablette y était trop gros), 90 % sur tablette 7", 100 % au-delà. Les tailles des widgets
+    restent pensées pour la tablette murale ; ne pas les réduire « à la main » pour le téléphone.
   - Composants dans `lib/ui/widgets/` (`controls.dart`, `tiles.dart`, `device_tiles.dart`) ;
     chaque page commence par `PageHeader` (via `AppPage`).
 - Vérifications avant de pousser : `flutter analyze` et `flutter test` (les tests d'affichage
-  de `test/app_test.dart` parcourent toutes les pages sur 4 tailles d'écran).
+  de `test/app_test.dart` parcourent toutes les pages sur 5 tailles d'écran, dont un téléphone en paysage).
 - Formatage : `dart format -l 120 lib test`.
 - Les sources domotiques implémentent `HomeBackend` (`lib/data/home_backend.dart`) ;
   le mode démo (`DemoBackend`) est la source par défaut.
