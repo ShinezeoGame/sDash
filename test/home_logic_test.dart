@@ -157,6 +157,24 @@ void main() {
     await pcs.dispose();
   });
 
+  test('Home Assistant : un ordinateur n’est jamais affiché « Allumé » avant son vrai état', () async {
+    var loaded = false;
+    final pcs = DirectComputers(
+      const [ComputerConfig(id: 'ben', name: 'PC Ben', mac: '34:5A:60:01:B4:C3', host: '192.168.1.112')],
+      online: (host, name) => loaded ? false : null,
+      onlineReady: () => loaded,
+    );
+    pcs.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(pcs.current.single.state, PowerState.unknown, reason: 'pas de sonde avant l’état de Home Assistant');
+
+    loaded = true;
+    pcs.refresh();
+    await Future<void>.delayed(Duration.zero);
+    expect(pcs.current.single.state, PowerState.off, reason: 'état du capteur Ping, aussitôt reçu');
+    await pcs.dispose();
+  });
+
   group('contrôleur', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 

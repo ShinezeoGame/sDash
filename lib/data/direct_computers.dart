@@ -12,7 +12,7 @@ import 'settings.dart';
 /// En mode Home Assistant, tout passe de préférence par Home Assistant, qui est à la maison :
 /// les commandes marchent aussi quand la tablette ou le téléphone est ailleurs.
 class DirectComputers {
-  DirectComputers(this.configs, {this.trigger, this.wake, this.online});
+  DirectComputers(this.configs, {this.trigger, this.wake, this.online, this.onlineReady});
 
   final List<ComputerConfig> configs;
 
@@ -25,6 +25,11 @@ class DirectComputers {
 
   /// État vu par Home Assistant (capteur de l'intégration Ping) : `null` si aucun capteur.
   final bool? Function(String host, String name)? online;
+
+  /// Vrai une fois l'état de Home Assistant reçu. Avant, aucun ordinateur n'est sondé : une
+  /// sonde directe faite hors de la maison peut tomber sur un autre appareil et afficher
+  /// « Allumé » à tort.
+  final bool Function()? onlineReady;
 
   bool _canShutdown(ComputerConfig c) =>
       c.shutdownUrl.trim().isNotEmpty || (c.haShutdownEntity.trim().isNotEmpty && trigger != null);
@@ -73,6 +78,16 @@ class DirectComputers {
     if (!_updates.isClosed) _updates.add(current);
   }
 
+  /// Nouvel état reçu de Home Assistant : les ordinateurs qu'il surveille sont mis à jour
+  /// tout de suite, sans attendre la prochaine sonde.
+  void refresh() {
+    if (onlineReady != null && !onlineReady!()) return;
+    for (final c in configs) {
+      final neverProbed = !_lastProbe.containsKey(c.id);
+      if (neverProbed || online?.call(c.host, c.name) != null) unawaited(_probe(c));
+    }
+  }
+
   void _probeDue() {
     final now = DateTime.now();
     for (final c in configs) {
@@ -85,6 +100,7 @@ class DirectComputers {
   }
 
   Future<void> _probe(ComputerConfig c) async {
+    if (onlineReady != null && !onlineReady!()) return;
     final viaHa = online?.call(c.host, c.name);
     if ((!net.netToolsSupported && viaHa == null) || _probing.contains(c.id)) return;
     if (c.host.trim().isEmpty) {

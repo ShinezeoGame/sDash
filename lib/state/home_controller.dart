@@ -124,6 +124,7 @@ class HomeController extends ChangeNotifier {
       trigger: usesHa ? backend.triggerEntity : null,
       wake: usesHa ? backend.wakeOnLan : null,
       online: usesHa ? backend.hostOnline : null,
+      onlineReady: usesHa ? () => backend.loaded : null,
     );
     _direct = direct;
     _directComputers = direct.current;
@@ -166,6 +167,8 @@ class HomeController extends ChangeNotifier {
     _localEdits.removeWhere((_, t) => now.difference(t) > _localPriority);
     _backendState = incoming;
     _rebuild(preferLocal: true);
+    // Les ordinateurs suivis par Home Assistant (Ping) prennent son état sans attendre.
+    _direct?.refresh();
   }
 
   List<T> _mergeLocal<T extends Identified>(List<T> incoming, List<T> local) {

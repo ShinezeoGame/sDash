@@ -416,6 +416,9 @@ class HomeAssistantBackend implements HomeBackend {
     },
   });
 
+  /// Vrai une fois l'état complet de Home Assistant reçu.
+  bool get loaded => _ready;
+
   /// Machine allumée ou non selon Home Assistant (intégration Ping), `null` si inconnu.
   bool? hostOnline(String host, String name) => haHostOnline(_entities, host, name: name);
 
