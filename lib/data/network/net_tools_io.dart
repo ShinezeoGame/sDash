@@ -30,9 +30,15 @@ Future<void> sendMagicPacket(String mac, {String broadcast = '255.255.255.255', 
 }
 
 /// Indique si l'hôte répond. Une connexion refusée prouve aussi que la machine est allumée.
-Future<bool> isHostReachable(String host, {Duration timeout = const Duration(milliseconds: 900)}) async {
+/// [extraPorts] : ports propres à la machine (ex. son service d'extinction), ouverts dans son
+/// pare-feu alors que Windows ignore en silence les autres.
+Future<bool> isHostReachable(
+  String host, {
+  Duration timeout = const Duration(milliseconds: 900),
+  List<int> extraPorts = const [],
+}) async {
   if (host.trim().isEmpty) return false;
-  final attempts = _probePorts.map((port) async {
+  final attempts = {..._probePorts, ...extraPorts}.map((port) async {
     try {
       final socket = await Socket.connect(host.trim(), port, timeout: timeout);
       socket.destroy();

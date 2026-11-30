@@ -90,7 +90,7 @@ class DirectComputers {
     _probing.add(c.id);
     _lastProbe[c.id] = DateTime.now();
     try {
-      final reachable = await net.isHostReachable(c.host);
+      final reachable = await net.isHostReachable(c.host, extraPorts: extraProbePorts(c));
       final previous = _states[c.id];
       final since = _busySince[c.id];
       PowerState next;
@@ -141,4 +141,12 @@ class DirectComputers {
     _busySince[config.id] = DateTime.now();
     _publish();
   }
+}
+
+/// Ports à sonder en plus des ports habituels : celui de l'URL d'extinction quand elle vise la
+/// même machine (le service installé par tools/windows/installer-extinction.ps1 écoute sur 8765).
+List<int> extraProbePorts(ComputerConfig c) {
+  final uri = Uri.tryParse(c.shutdownUrl.trim());
+  if (uri == null || !uri.hasPort || uri.host != c.host.trim()) return const [];
+  return [uri.port];
 }

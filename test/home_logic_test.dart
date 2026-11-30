@@ -3,6 +3,7 @@ import 'dart:ui' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sdash/data/demo_backend.dart';
+import 'package:sdash/data/direct_computers.dart';
 import 'package:sdash/data/settings.dart';
 import 'package:sdash/models/home.dart';
 import 'package:sdash/state/home_controller.dart';
@@ -92,6 +93,23 @@ void main() {
     expect(uiScaleFor(UiSize.auto, const Size(1280, 800)), 1.0);
     expect(uiScaleFor(UiSize.small, const Size(1280, 800)), 0.7);
     expect(uiScaleFor(UiSize.large, const Size(360, 780)), 1.15);
+  });
+
+  test('PC Windows : le port du service d’extinction sert aussi à voir s’il est allumé', () {
+    const pc = ComputerConfig(
+      id: 'p',
+      name: 'PC Ben',
+      mac: '34:5A:60:01:B4:C3',
+      host: '192.168.1.112',
+      shutdownUrl: 'http://192.168.1.112:8765/cle/eteindre',
+    );
+    expect(extraProbePorts(pc), [8765]);
+    expect(extraProbePorts(pc.copyWith(shutdownUrl: '')), isEmpty);
+    expect(
+      extraProbePorts(pc.copyWith(shutdownUrl: 'http://192.168.1.50:8765/cle/eteindre')),
+      isEmpty,
+      reason: 'une autre machine',
+    );
   });
 
   group('contrôleur', () {

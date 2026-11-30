@@ -70,6 +70,25 @@ réseau et s'éteint avec le boîtier de la même pièce (Freebox, Fire TV…), 
 
 La tablette doit être sur le même réseau local que l'ordinateur pour le réveil direct.
 
+### PC Windows : allumer et éteindre depuis sDash
+
+Un petit script prépare le PC en une fois. Sur le PC, ouvrez **PowerShell en tant
+qu'administrateur** (clic droit sur le menu Démarrer → **Terminal (administrateur)**) et collez :
+
+```powershell
+irm https://raw.githubusercontent.com/ShinezeoGame/sDash/claude/elegant-wozniak-6w98aq/tools/windows/installer-extinction.ps1 | iex
+```
+
+Il installe un mini-service d'extinction qui démarre avec Windows, n'ouvre son port qu'au
+réseau local, active le réveil par le réseau sur la carte réseau et coupe le démarrage rapide de
+Windows. Il affiche enfin l'**adresse MAC**, l'**adresse IP** et l'**URL d'extinction** à recopier
+dans **Réglages → Ordinateurs**. Le service n'éteint le PC que sur une demande contenant sa clé
+secrète ; les commandes pour le retirer sont en tête du script
+([`tools/windows/installer-extinction.ps1`](../tools/windows/installer-extinction.ps1)).
+
+Pour l'allumage, le réveil par le réseau doit aussi être activé dans le BIOS/UEFI du PC
+(« Wake on LAN » ou « Power On By PCI-E »), et le PC doit être relié en **câble Ethernet**.
+
 ## Tablette murale
 
 Dans **Réglages → Affichage** : **Garder l'écran allumé** et **Plein écran**. Le thème
